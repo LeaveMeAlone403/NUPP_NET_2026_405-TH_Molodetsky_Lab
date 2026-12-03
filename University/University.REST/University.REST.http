@@ -1,0 +1,102 @@
+@host = http://localhost:5266
+
+### 1. Реєстрація (новому користувачу автоматично видається роль Student)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "new.user@university.ua", "password": "NewPass123!" }
+
+### 2. Логін адміністратора -> скопіюйте accessToken у змінну нижче
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@university.ua", "password": "Admin123!" }
+
+###
+@adminToken = PASTE_ADMIN_TOKEN
+
+### 3. Логін викладача
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "teacher@university.ua", "password": "Teacher123!" }
+
+###
+@teacherToken = PASTE_TEACHER_TOKEN
+
+### 4. Логін студента
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "student@university.ua", "password": "Student123!" }
+
+###
+@studentToken = PASTE_STUDENT_TOKEN
+
+### 5. Оновлення токена
+POST {{host}}/api/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "PASTE_REFRESH_TOKEN" }
+
+### 6. Публічно: каталог курсів (200 без токена)
+GET {{host}}/api/course
+
+### 7. Без токена: студенти (401)
+GET {{host}}/api/student
+
+### 8. Student: студенти (403)
+GET {{host}}/api/student
+Authorization: Bearer {{studentToken}}
+
+### 9. Teacher: студенти (200)
+GET {{host}}/api/student
+Authorization: Bearer {{teacherToken}}
+
+### 10. Хто я
+GET {{host}}/api/account/me
+Authorization: Bearer {{studentToken}}
+
+### 11. Student: мої записи
+GET {{host}}/api/enrollment/my
+Authorization: Bearer {{studentToken}}
+
+### 12. Student: записатися на курс (201)
+POST {{host}}/api/enrollment
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "courseId": "PASTE_COURSE_ID" }
+
+### 13. Teacher: виставити оцінку (204)
+PUT {{host}}/api/enrollment/PASTE_ENROLLMENT_ID
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{ "grade": 95 }
+
+### 14. Teacher: створити курс (403 — лише Admin)
+POST {{host}}/api/course
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{ "title": "Хмарні технології", "credits": 3 }
+
+### 15. Admin: створити курс (201)
+POST {{host}}/api/course
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "title": "Хмарні технології", "credits": 3 }
+
+### 16. Admin: користувачі та ролі
+GET {{host}}/api/users
+Authorization: Bearer {{adminToken}}
+
+### 17. Admin: видати роль
+POST {{host}}/api/users/PASTE_USER_ID/roles
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "role": "Teacher" }
+
