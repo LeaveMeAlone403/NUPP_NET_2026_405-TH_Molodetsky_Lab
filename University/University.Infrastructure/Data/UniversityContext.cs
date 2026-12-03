@@ -1,10 +1,15 @@
 ﻿// Data/UniversityContext.cs
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using University.Infrastructure.Models;
 
 namespace University.Infrastructure.Data;
 
-public class UniversityContext : DbContext
+// Лаб. №5: контекст наслідується від IdentityDbContext<UserModel>, тому до схеми БД
+// автоматично додаються таблиці ASP.NET Core Identity:
+// AspNetUsers, AspNetRoles, AspNetUserRoles, AspNetUserClaims, AspNetRoleClaims,
+// AspNetUserLogins, AspNetUserTokens. DbSet<UserModel> Users успадковується з базового класу.
+public class UniversityContext : IdentityDbContext<UserModel>
 {
     // Таблиці бази даних
     public DbSet<PersonModel> Persons { get; set; }
@@ -28,6 +33,20 @@ public class UniversityContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // 0. ОБОВ'ЯЗКОВО: базова конфігурація Identity (ключі, індекси, зв'язки таблиць AspNet*)
+        base.OnModelCreating(modelBuilder);
+
+        // 0.1. Зв'язок 1:1 (Користувач ↔ Студент), необов'язковий.
+        // При видаленні студента обліковий запис залишається, але втрачає прив'язку.
+        modelBuilder.Entity<UserModel>(user =>
+        {
+            user.Property(u => u.FullName).HasMaxLength(100);
+            user.HasOne(u => u.Student)
+                .WithOne()
+                .HasForeignKey<UserModel>(u => u.StudentId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
         // 1. Спадкування TPT (Table-per-Type)
         modelBuilder.Entity<PersonModel>().ToTable("Persons");
         modelBuilder.Entity<StudentModel>().ToTable("Students");

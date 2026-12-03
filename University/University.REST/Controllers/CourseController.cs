@@ -1,10 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using University.Infrastructure.Models;
 using University.Common;
 using DBCourse = University.Infrastructure.Models.CourseModel;
 using RESTCourse = University.REST.Models.CourseDto;
 
 namespace University.REST.Controllers
 {
+    // Лаб. 5: Каталог курсів — публічний; редагувати курс може Teacher/Admin; створювати/видаляти — Admin.
     [ApiController]
     [Route("api/[controller]")]
     public class CourseController : ControllerBase
@@ -14,6 +17,7 @@ namespace University.REST.Controllers
         public CourseController(ICrudServiceAsync<DBCourse> service) => _service = service;
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<RESTCourse>>> GetAll()
         {
             var items = await _service.ReadAllAsync();
@@ -27,6 +31,7 @@ namespace University.REST.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [AllowAnonymous]
         public async Task<ActionResult<RESTCourse>> GetById(Guid id)
         {
             var c = await _service.ReadAsync(id);
@@ -41,6 +46,7 @@ namespace University.REST.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = UserRoles.Admin)]
         public async Task<ActionResult> Create([FromBody] RESTCourse dto)
         {
             var entity = new DBCourse
@@ -52,10 +58,12 @@ namespace University.REST.Controllers
             };
             if (!await _service.CreateAsync(entity)) return BadRequest();
             await _service.SaveAsync();
+            dto.Id = entity.Id;
             return CreatedAtAction(nameof(GetById), new { id = entity.Id }, dto);
         }
 
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = UserRoles.AdminOrTeacher)]
         public async Task<ActionResult> Update(Guid id, [FromBody] RESTCourse dto)
         {
             var existing = await _service.ReadAsync(id);
@@ -69,6 +77,7 @@ namespace University.REST.Controllers
         }
 
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = UserRoles.Admin)]
         public async Task<ActionResult> Delete(Guid id)
         {
             var existing = await _service.ReadAsync(id);

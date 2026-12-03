@@ -1,10 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using University.Infrastructure.Models;
 using University.Common;
 using DBTeacher = University.Infrastructure.Models.TeacherModel;
 using RESTTeacher = University.REST.Models.TeacherDto;
 
 namespace University.REST.Controllers
 {
+    // Лаб. 5: Перегляд викладачів — публічний, зміни — лише Admin.
     [ApiController]
     [Route("api/[controller]")]
     public class TeacherController : ControllerBase
@@ -14,6 +17,7 @@ namespace University.REST.Controllers
         public TeacherController(ICrudServiceAsync<DBTeacher> service) => _service = service;
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<RESTTeacher>>> GetAll()
         {
             var items = await _service.ReadAllAsync();
@@ -30,6 +34,7 @@ namespace University.REST.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [AllowAnonymous]
         public async Task<ActionResult<RESTTeacher>> GetById(Guid id)
         {
             var t = await _service.ReadAsync(id);
@@ -47,6 +52,7 @@ namespace University.REST.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = UserRoles.Admin)]
         public async Task<ActionResult> Create([FromBody] RESTTeacher dto)
         {
             var entity = new DBTeacher
@@ -67,6 +73,7 @@ namespace University.REST.Controllers
         }
 
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = UserRoles.Admin)]
         public async Task<ActionResult> Update(Guid id, [FromBody] RESTTeacher dto)
         {
             var existing = await _service.ReadAsync(id);
@@ -83,6 +90,7 @@ namespace University.REST.Controllers
         }
 
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = UserRoles.Admin)]
         public async Task<ActionResult> Delete(Guid id)
         {
             var existing = await _service.ReadAsync(id);
